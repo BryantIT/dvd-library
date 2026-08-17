@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   View,
   TextInput,
   FlatList,
@@ -12,7 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { searchMovies, getMovieDetails } from '../services/movieMetadataService';
-import { insertMovie } from '../db/repositories/libraryRepository';
+import { findMoviesByTitle, insertMovie, DuplicateMovie } from '../db/repositories/libraryRepository';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -45,25 +46,50 @@ export default function AddManualScreen({ route, navigation }: Props) {
     enabled: selected?.tmdbId != null,
   });
 
+  async function performSave() {
+    const details = detailsQuery.data;
+    await insertMovie({
+      title: details?.title ?? selected?.title ?? query,
+      year: details?.year ?? null,
+      overview: details?.overview ?? null,
+      posterUrl: details?.posterUrl ?? null,
+      runtimeMinutes: details?.runtimeMinutes ?? null,
+      format,
+      edition: edition.trim() || null,
+      condition: condition.trim() || null,
+      location: location.trim() || null,
+      tmdbId: selected?.tmdbId ?? null,
+      genres: details?.genres,
+      credits: details?.credits,
+    });
+    navigation.goBack();
+  }
+
+  function promptDuplicate(existing: DuplicateMovie) {
+    Alert.alert(
+      'You already own this',
+      `"${existing.title}"${existing.format ? ` (${existing.format})` : ''} is already in your library.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'View Existing',
+          onPress: () => navigation.navigate('MovieDetail', { movieId: existing.id }),
+        },
+        { text: 'Add Anyway', onPress: () => performSave() },
+      ]
+    );
+  }
+
   async function handleSave() {
+    const title = detailsQuery.data?.title ?? selected?.title ?? query;
     setSaving(true);
     try {
-      const details = detailsQuery.data;
-      await insertMovie({
-        title: details?.title ?? selected?.title ?? query,
-        year: details?.year ?? null,
-        overview: details?.overview ?? null,
-        posterUrl: details?.posterUrl ?? null,
-        runtimeMinutes: details?.runtimeMinutes ?? null,
-        format,
-        edition: edition.trim() || null,
-        condition: condition.trim() || null,
-        location: location.trim() || null,
-        tmdbId: selected?.tmdbId ?? null,
-        genres: details?.genres,
-        credits: details?.credits,
-      });
-      navigation.goBack();
+      const duplicates = await findMoviesByTitle(title);
+      if (duplicates.length > 0) {
+        promptDuplicate(duplicates[0]);
+        return;
+      }
+      await performSave();
     } finally {
       setSaving(false);
     }

@@ -95,6 +95,32 @@ export async function insertMovie(input: NewMovieInput): Promise<string> {
   return movieId;
 }
 
+export type DuplicateMovie = {
+  id: string;
+  title: string;
+  format: string | null;
+  year: number | null;
+  posterUrl: string | null;
+};
+
+export async function findMoviesByTitle(title: string): Promise<DuplicateMovie[]> {
+  const normalized = title.trim().toLowerCase();
+  if (!normalized) return [];
+
+  const all = await db
+    .select({
+      id: movies.id,
+      title: movies.title,
+      format: movies.format,
+      year: movies.year,
+      posterUrl: movies.posterUrl,
+    })
+    .from(movies)
+    .all();
+
+  return all.filter((movie) => movie.title.trim().toLowerCase() === normalized);
+}
+
 export async function getRecentMovies(limit = 20) {
   return db.select().from(movies).orderBy(desc(movies.dateAdded)).limit(limit).all();
 }
