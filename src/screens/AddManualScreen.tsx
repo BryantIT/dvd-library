@@ -16,6 +16,7 @@ import { searchMovies, getMovieDetails } from '../services/movieMetadataService'
 import { findMoviesByTitle, insertMovie, DuplicateMovie } from '../db/repositories/libraryRepository';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { RootStackParamList } from '../navigation/types';
+import { colors } from '../theme/colors';
 
 const FORMATS = ['DVD', 'Blu-ray', '4K', 'Other'] as const;
 
@@ -32,6 +33,7 @@ export default function AddManualScreen({ route, navigation }: Props) {
   const [edition, setEdition] = useState('');
   const [condition, setCondition] = useState('');
   const [location, setLocation] = useState('');
+  const [isWishlist, setIsWishlist] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const searchQuery = useQuery({
@@ -54,11 +56,13 @@ export default function AddManualScreen({ route, navigation }: Props) {
       overview: details?.overview ?? null,
       posterUrl: details?.posterUrl ?? null,
       runtimeMinutes: details?.runtimeMinutes ?? null,
+      rating: details?.rating ?? null,
       format,
       edition: edition.trim() || null,
       condition: condition.trim() || null,
       location: location.trim() || null,
       tmdbId: selected?.tmdbId ?? null,
+      isWishlist,
       genres: details?.genres,
       credits: details?.credits,
     });
@@ -105,7 +109,9 @@ export default function AddManualScreen({ route, navigation }: Props) {
 
         <Text style={styles.formTitle}>{selected.title || '(untitled)'}</Text>
 
-        {!isBlank && detailsQuery.isLoading && <ActivityIndicator style={{ marginVertical: 8 }} />}
+        {!isBlank && detailsQuery.isLoading && (
+          <ActivityIndicator color={colors.text} style={{ marginVertical: 8 }} />
+        )}
         {!isBlank && detailsQuery.isError && (
           <Text style={styles.error}>
             Couldn't load details: {(detailsQuery.error as Error).message}
@@ -138,6 +144,7 @@ export default function AddManualScreen({ route, navigation }: Props) {
           value={edition}
           onChangeText={setEdition}
           placeholder="e.g. Director's Cut"
+          placeholderTextColor={colors.textFaint}
         />
 
         <Text style={styles.label}>Condition (optional)</Text>
@@ -146,6 +153,7 @@ export default function AddManualScreen({ route, navigation }: Props) {
           value={condition}
           onChangeText={setCondition}
           placeholder="e.g. Like new"
+          placeholderTextColor={colors.textFaint}
         />
 
         <Text style={styles.label}>Location (optional)</Text>
@@ -154,14 +162,24 @@ export default function AddManualScreen({ route, navigation }: Props) {
           value={location}
           onChangeText={setLocation}
           placeholder="e.g. Shelf 2"
+          placeholderTextColor={colors.textFaint}
         />
+
+        <Pressable style={styles.wishlistToggleRow} onPress={() => setIsWishlist((w) => !w)}>
+          <View style={[styles.checkbox, isWishlist && styles.checkboxChecked]}>
+            {isWishlist && <Text style={styles.checkboxMark}>✓</Text>}
+          </View>
+          <Text style={styles.wishlistToggleText}>Add to Wishlist (don't own it yet)</Text>
+        </Pressable>
 
         <Pressable
           style={[styles.saveButton, saving && styles.saveButtonDisabled]}
           onPress={handleSave}
           disabled={saving}
         >
-          <Text style={styles.saveButtonText}>{saving ? 'Saving…' : 'Save to Library'}</Text>
+          <Text style={styles.saveButtonText}>
+            {saving ? 'Saving…' : isWishlist ? 'Save to Wishlist' : 'Save to Library'}
+          </Text>
         </Pressable>
       </View>
     );
@@ -174,6 +192,7 @@ export default function AddManualScreen({ route, navigation }: Props) {
       <TextInput
         style={styles.input}
         placeholder="Search a movie title…"
+        placeholderTextColor={colors.textFaint}
         value={query}
         onChangeText={setQuery}
         autoFocus
@@ -186,7 +205,7 @@ export default function AddManualScreen({ route, navigation }: Props) {
         <Text style={styles.link}>Can't find it? Add manually instead</Text>
       </Pressable>
 
-      {searchQuery.isFetching && <ActivityIndicator style={{ marginTop: 12 }} />}
+      {searchQuery.isFetching && <ActivityIndicator color={colors.text} style={{ marginTop: 12 }} />}
 
       {searchQuery.isError && (
         <Text style={styles.error}>{(searchQuery.error as Error).message}</Text>
@@ -222,55 +241,73 @@ export default function AddManualScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
+  container: { flex: 1, padding: 16, backgroundColor: colors.background },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    color: colors.text,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
     marginBottom: 8,
   },
-  link: { color: '#2563eb', fontSize: 14 },
+  link: { color: colors.accent, fontSize: 14 },
   notice: {
-    color: '#92400e',
-    backgroundColor: '#fef3c7',
+    color: colors.text,
+    backgroundColor: colors.surfaceAlt,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.accent,
     borderRadius: 8,
     padding: 10,
     marginBottom: 12,
     fontSize: 13,
   },
   manualLink: { marginBottom: 12 },
-  error: { color: '#c00', marginTop: 8 },
-  noResults: { textAlign: 'center', marginTop: 24, color: '#666' },
+  error: { color: colors.danger, marginTop: 8 },
+  noResults: { textAlign: 'center', marginTop: 24, color: colors.textMuted },
   resultRow: { flexDirection: 'row', gap: 12, paddingVertical: 8 },
-  poster: { width: 60, height: 90, borderRadius: 6, backgroundColor: '#eee' },
+  poster: { width: 60, height: 90, borderRadius: 6, backgroundColor: colors.surfaceAlt },
   posterPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   resultInfo: { flex: 1, justifyContent: 'center' },
-  resultTitle: { fontSize: 16, fontWeight: '600' },
-  resultYear: { fontSize: 13, color: '#666', marginTop: 2 },
-  formTitle: { fontSize: 20, fontWeight: '700', marginVertical: 8 },
-  overview: { color: '#444', marginBottom: 12 },
-  label: { fontSize: 13, color: '#666', marginTop: 8, marginBottom: 4 },
+  resultTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  resultYear: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  formTitle: { fontSize: 20, fontWeight: '700', marginVertical: 8, color: colors.text },
+  overview: { color: colors.textMuted, marginBottom: 12 },
+  label: { fontSize: 13, color: colors.textMuted, marginTop: 8, marginBottom: 4 },
   formatRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   formatChip: {
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  formatChipSelected: { backgroundColor: '#222', borderColor: '#222' },
-  formatChipText: { color: '#222' },
-  formatChipTextSelected: { color: '#fff' },
+  formatChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  formatChipText: { color: colors.text },
+  formatChipTextSelected: { color: colors.accentText },
+  wishlistToggleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkboxMark: { color: colors.accentText, fontSize: 14, fontWeight: '700' },
+  wishlistToggleText: { color: colors.text, fontSize: 14 },
   saveButton: {
-    backgroundColor: '#222',
+    backgroundColor: colors.accent,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 14,
   },
   saveButtonDisabled: { opacity: 0.5 },
-  saveButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  saveButtonText: { color: colors.accentText, fontSize: 16, fontWeight: '600' },
 });

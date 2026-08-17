@@ -29,6 +29,7 @@ export type TmdbMovieDetails = {
   overview: string;
   posterUrl: string | null;
   runtimeMinutes: number | null;
+  rating: number | null;
   genres: TmdbGenre[];
   credits: TmdbCreditPerson[];
 };
@@ -85,6 +86,7 @@ type TmdbDetailsResponse = {
   overview: string;
   poster_path: string | null;
   runtime: number | null;
+  vote_average: number | null;
   genres: Array<{ id: number; name: string }>;
   credits: {
     cast: Array<{ id: number; name: string; character: string; order: number }>;
@@ -121,6 +123,7 @@ export async function getMovieDetails(tmdbId: number): Promise<TmdbMovieDetails>
     overview: data.overview,
     posterUrl: data.poster_path ? `${TMDB_IMAGE_BASE_URL}${data.poster_path}` : null,
     runtimeMinutes: data.runtime,
+    rating: data.vote_average ?? null,
     genres: data.genres,
     credits: [...directors, ...topCast],
   };

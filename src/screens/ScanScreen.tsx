@@ -5,6 +5,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { lookupBarcode } from '../services/barcodeLookupService';
 import type { RootStackParamList } from '../navigation/types';
+import { colors } from '../theme/colors';
 
 type ScanState =
   | { status: 'scanning' }
@@ -52,7 +53,7 @@ export default function ScanScreen() {
   if (!permission) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.text} />
       </View>
     );
   }
@@ -83,7 +84,7 @@ export default function ScanScreen() {
         {scanState.status === 'looking-up' && (
           <View style={styles.resultCard}>
             <Text style={styles.upcText}>UPC: {scanState.upc}</Text>
-            <ActivityIndicator style={{ marginTop: 8 }} />
+            <ActivityIndicator color={colors.text} style={{ marginTop: 8 }} />
           </View>
         )}
 
@@ -112,21 +113,28 @@ export default function ScanScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  permissionText: { textAlign: 'center' },
-  button: { backgroundColor: '#222', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8, marginTop: 12 },
-  secondaryButton: { backgroundColor: '#444' },
-  buttonText: { color: '#fff', fontSize: 16, textAlign: 'center' },
+  container: { flex: 1, backgroundColor: colors.background },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 12,
+    backgroundColor: colors.background,
+  },
+  permissionText: { textAlign: 'center', color: colors.text },
+  button: { backgroundColor: colors.accent, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8, marginTop: 12 },
+  secondaryButton: { backgroundColor: colors.surfaceAlt },
+  buttonText: { color: colors.accentText, fontSize: 16, textAlign: 'center' },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20 },
   overlayHint: {
-    color: '#fff',
+    color: colors.text,
     textAlign: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: colors.overlay,
     padding: 10,
     borderRadius: 8,
   },
-  resultCard: { backgroundColor: '#fff', borderRadius: 12, padding: 16 },
-  upcText: { color: '#666', fontSize: 13 },
-  errorText: { color: '#c00', marginTop: 4 },
+  resultCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 16 },
+  upcText: { color: colors.textMuted, fontSize: 13 },
+  errorText: { color: colors.danger, marginTop: 4 },
 });

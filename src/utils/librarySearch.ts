@@ -1,11 +1,13 @@
 import type { SearchableMovie } from '../db/repositories/libraryRepository';
 import { titleMatchScore } from './fuzzyMatch';
+import type { OwnershipFilter } from '../stores/useLibraryFilterStore';
 
 export type LibraryFilters = {
   query: string;
   genreIds: number[];
   actorIds: string[];
   directorIds: string[];
+  ownership: OwnershipFilter;
 };
 
 const hasIntersection = (selected: (string | number)[], present: (string | number)[]) =>
@@ -19,7 +21,9 @@ export function filterAndSearchLibrary(
     (item) =>
       hasIntersection(filters.genreIds, item.genreIds) &&
       hasIntersection(filters.actorIds, item.actorIds) &&
-      hasIntersection(filters.directorIds, item.directorIds)
+      hasIntersection(filters.directorIds, item.directorIds) &&
+      (filters.ownership === 'all' ||
+        (filters.ownership === 'wishlist' ? item.movie.isWishlist : !item.movie.isWishlist))
   );
 
   if (!filters.query.trim()) return filtered;

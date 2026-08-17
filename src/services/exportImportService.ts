@@ -62,6 +62,7 @@ function reviveMovie(raw: ExportPayload['movies'][number]): typeof movies.$infer
     overview: raw.overview ?? null,
     posterUrl: raw.posterUrl ?? null,
     runtimeMinutes: raw.runtimeMinutes ?? null,
+    rating: raw.rating ?? null,
     format: raw.format ?? null,
     edition: raw.edition ?? null,
     condition: raw.condition ?? null,

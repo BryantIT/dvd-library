@@ -1,7 +1,8 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { getFilterOptions } from '../db/repositories/libraryRepository';
 import { useLibraryFilterStore } from '../stores/useLibraryFilterStore';
+import { colors } from '../theme/colors';
 
 function ChipGroup<T extends string | number>({
   options,
@@ -49,28 +50,34 @@ export default function FilterSheet({ visible, onClose }: { visible: boolean; on
             </Pressable>
           </View>
 
-          <ScrollView>
-            <Text style={styles.sectionLabel}>Genres</Text>
-            <ChipGroup
-              options={(optionsQuery.data?.genres ?? []).map((g) => ({ id: g.id, label: g.name }))}
-              selected={genreIds}
-              onToggle={toggleGenre}
-            />
+          {optionsQuery.isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator color={colors.text} />
+            </View>
+          ) : (
+            <ScrollView>
+              <Text style={styles.sectionLabel}>Genres</Text>
+              <ChipGroup
+                options={(optionsQuery.data?.genres ?? []).map((g) => ({ id: g.id, label: g.name }))}
+                selected={genreIds}
+                onToggle={toggleGenre}
+              />
 
-            <Text style={styles.sectionLabel}>Directors</Text>
-            <ChipGroup
-              options={(optionsQuery.data?.directors ?? []).map((d) => ({ id: d.id, label: d.name }))}
-              selected={directorIds}
-              onToggle={toggleDirector}
-            />
+              <Text style={styles.sectionLabel}>Directors</Text>
+              <ChipGroup
+                options={(optionsQuery.data?.directors ?? []).map((d) => ({ id: d.id, label: d.name }))}
+                selected={directorIds}
+                onToggle={toggleDirector}
+              />
 
-            <Text style={styles.sectionLabel}>Actors</Text>
-            <ChipGroup
-              options={(optionsQuery.data?.actors ?? []).map((a) => ({ id: a.id, label: a.name }))}
-              selected={actorIds}
-              onToggle={toggleActor}
-            />
-          </ScrollView>
+              <Text style={styles.sectionLabel}>Actors</Text>
+              <ChipGroup
+                options={(optionsQuery.data?.actors ?? []).map((a) => ({ id: a.id, label: a.name }))}
+                selected={actorIds}
+                onToggle={toggleActor}
+              />
+            </ScrollView>
+          )}
 
           <Pressable style={styles.clearButton} onPress={clearFilters}>
             <Text style={styles.clearButtonText}>Clear all filters</Text>
@@ -82,18 +89,25 @@ export default function FilterSheet({ visible, onClose }: { visible: boolean; on
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, maxHeight: '75%' },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 16,
+    maxHeight: '75%',
+  },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '700' },
-  doneText: { color: '#2563eb', fontSize: 16, fontWeight: '600' },
-  sectionLabel: { fontSize: 13, color: '#888', textTransform: 'uppercase', marginTop: 16, marginBottom: 8 },
-  emptyGroupText: { color: '#999', fontStyle: 'italic' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  doneText: { color: colors.accent, fontSize: 16, fontWeight: '600' },
+  sectionLabel: { fontSize: 13, color: colors.textMuted, textTransform: 'uppercase', marginTop: 16, marginBottom: 8 },
+  emptyGroupText: { color: colors.textFaint, fontStyle: 'italic' },
+  loadingContainer: { paddingVertical: 32, alignItems: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#ccc', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
-  chipSelected: { backgroundColor: '#222', borderColor: '#222' },
-  chipText: { color: '#222' },
-  chipTextSelected: { color: '#fff' },
+  chip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
+  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.text },
+  chipTextSelected: { color: colors.accentText },
   clearButton: { alignItems: 'center', paddingVertical: 12, marginTop: 8 },
-  clearButtonText: { color: '#c00', fontWeight: '600' },
+  clearButtonText: { color: colors.danger, fontWeight: '600' },
 });

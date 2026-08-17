@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 
 export const movies = sqliteTable('movies', {
   id: text('id').primaryKey(),
@@ -7,6 +7,7 @@ export const movies = sqliteTable('movies', {
   overview: text('overview'),
   posterUrl: text('poster_url'),
   runtimeMinutes: integer('runtime_minutes'),
+  rating: real('rating'),
   format: text('format'),
   edition: text('edition'),
   condition: text('condition'),

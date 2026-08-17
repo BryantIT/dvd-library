@@ -1,4 +1,4 @@
-import { asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { db } from '../client';
 import { movies, genres, movieGenres, people, movieCredits } from '../schema';
 
@@ -41,12 +41,14 @@ export type NewMovieInput = {
   overview?: string | null;
   posterUrl?: string | null;
   runtimeMinutes?: number | null;
+  rating?: number | null;
   format?: string | null;
   edition?: string | null;
   condition?: string | null;
   location?: string | null;
   barcode?: string | null;
   tmdbId?: number | null;
+  isWishlist?: boolean;
   genres?: NewMovieGenre[];
   credits?: NewMovieCredit[];
 };
@@ -61,13 +63,14 @@ export async function insertMovie(input: NewMovieInput): Promise<string> {
     overview: input.overview ?? null,
     posterUrl: input.posterUrl ?? null,
     runtimeMinutes: input.runtimeMinutes ?? null,
+    rating: input.rating ?? null,
     format: input.format ?? null,
     edition: input.edition ?? null,
     condition: input.condition ?? null,
     location: input.location ?? null,
     barcode: input.barcode ?? null,
     tmdbId: input.tmdbId ?? null,
-    isWishlist: false,
+    isWishlist: input.isWishlist ?? false,
     dateAdded: new Date(),
   });
 
@@ -122,11 +125,21 @@ export async function findMoviesByTitle(title: string): Promise<DuplicateMovie[]
 }
 
 export async function getRecentMovies(limit = 20) {
-  return db.select().from(movies).orderBy(desc(movies.dateAdded)).limit(limit).all();
+  return db
+    .select()
+    .from(movies)
+    .where(eq(movies.isWishlist, false))
+    .orderBy(desc(movies.dateAdded))
+    .limit(limit)
+    .all();
 }
 
-export async function getAllMoviesSortedByTitle() {
-  return db.select().from(movies).orderBy(asc(movies.title)).all();
+export async function getOwnedMovies() {
+  return db.select().from(movies).where(eq(movies.isWishlist, false)).orderBy(asc(movies.title)).all();
+}
+
+export async function getWishlistMovies() {
+  return db.select().from(movies).where(eq(movies.isWishlist, true)).orderBy(asc(movies.title)).all();
 }
 
 export type GenreRow = {
@@ -143,7 +156,7 @@ export async function getMoviesByGenre(): Promise<GenreRow[]> {
       .select({ movie: movies })
       .from(movieGenres)
       .innerJoin(movies, eq(movieGenres.movieId, movies.id))
-      .where(eq(movieGenres.genreId, genre.id))
+      .where(and(eq(movieGenres.genreId, genre.id), eq(movies.isWishlist, false)))
       .orderBy(asc(movies.title))
       .all();
 
@@ -153,6 +166,49 @@ export async function getMoviesByGenre(): Promise<GenreRow[]> {
   }
 
   return rows;
+}
+
+export type LibraryStats = {
+  totalOwned: number;
+  totalWishlist: number;
+  byFormat: { format: string; count: number }[];
+  byGenre: { name: string; count: number }[];
+};
+
+export async function getLibraryStats(): Promise<LibraryStats> {
+  const [owned, wishlist, genreRows] = await Promise.all([
+    db.select().from(movies).where(eq(movies.isWishlist, false)).all(),
+    db.select({ id: movies.id }).from(movies).where(eq(movies.isWishlist, true)).all(),
+    db
+      .select({ genreName: genres.name })
+      .from(movieGenres)
+      .innerJoin(genres, eq(movieGenres.genreId, genres.id))
+      .innerJoin(movies, eq(movieGenres.movieId, movies.id))
+      .where(eq(movies.isWishlist, false))
+      .all(),
+  ]);
+
+  const formatCounts = new Map<string, number>();
+  for (const movie of owned) {
+    const key = movie.format ?? 'Unspecified';
+    formatCounts.set(key, (formatCounts.get(key) ?? 0) + 1);
+  }
+
+  const genreCounts = new Map<string, number>();
+  for (const row of genreRows) {
+    genreCounts.set(row.genreName, (genreCounts.get(row.genreName) ?? 0) + 1);
+  }
+
+  return {
+    totalOwned: owned.length,
+    totalWishlist: wishlist.length,
+    byFormat: [...formatCounts.entries()]
+      .map(([format, count]) => ({ format, count }))
+      .sort((a, b) => b.count - a.count),
+    byGenre: [...genreCounts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+  };
 }
 
 export async function getMovieById(id: string) {
@@ -200,6 +256,7 @@ export type UpdateMovieInput = {
   edition?: string | null;
   condition?: string | null;
   location?: string | null;
+  isWishlist?: boolean;
 };
 
 export async function updateMovie(id: string, input: UpdateMovieInput) {
