@@ -15,18 +15,24 @@ still planned.
 
 ## Features
 
-- Netflix-style home screen (recently added, all movies, grouped by genre) backed by a local
-  SQLite database
+- Netflix-style dark-themed home screen (recently added, all movies, grouped by genre,
+  wishlist) backed by a local SQLite database, with sortable browsing (title, date added,
+  year, rating)
 - Add a movie by searching [TMDB](https://www.themoviedb.org/) for real poster art, synopsis,
-  cast, and genre metadata, plus your own format/edition/condition/location notes
+  cast, genre, and rating metadata, plus your own format/edition/condition/location notes
 - Scan a disc's barcode to guess the title automatically and feed it straight into the same
   TMDB search/confirm flow, with a clean fallback to manual search when a barcode doesn't
-  resolve
+  resolve, and duplicate-title detection on save either way
 - Full movie detail view with edit/delete
-- Search and multi-filter your library by title, actor, director, and genre
+- Search and multi-filter your library by title, actor, director, genre, and ownership
+  (owned vs. wishlist)
+- Mark titles as wishlist instead of owned, kept separate from your actual collection
+- A library stats screen (totals, breakdown by format and genre)
+- Export your library to a JSON file and re-import it (or move it to a new phone), with zero
+  cloud dependency
 
-Duplicate detection, local backup/restore, optional Google Drive sync, and UI polish are
-planned but not yet built — see the development phases doc for the current status.
+Optional Google Drive sync is a deferred stretch goal — see the development phases doc for
+the current status.
 
 ## Prerequisites
 
