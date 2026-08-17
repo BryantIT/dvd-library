@@ -195,7 +195,34 @@ verified at least once.
 
 ---
 
-## Phase 8 — Duplicate Detection
+## Phase 8 — README & License
+
+**Goal:** Make the project legible to someone (including future-you) who only has the repo —
+what it is, how to run it, how to get your own TMDB key, and what they're allowed to do with
+it — before any more features get layered on.
+
+**Build:**
+- `README.md` at the repo root covering: what the app does (one paragraph, pulled from the
+  Vision section of `docs/USER_STORIES.md`), current status/feature list, prerequisites (Node,
+  a phone with Expo Go, a free TMDB account), install steps (clone, `npm install`, get a TMDB
+  API key and drop it in `.env` per `.env.example`, `npx expo start`, scan the QR with Expo
+  Go), and links out to `docs/USER_STORIES.md`, `docs/ARCHITECTURE.md`, and this phases doc.
+- Replace the placeholder `LICENSE` file (leftover MIT license from the Expo scaffold) with a
+  license that permits personal/noncommercial use and forbids commercial use —
+  PolyForm Noncommercial License 1.0.0.
+
+**Test it:**
+- Follow your own README's install steps from scratch (or hand the repo to someone else) and
+  confirm you can get the app running on a phone using nothing but the README.
+- Confirm the TMDB key instructions actually match the current TMDB signup/API flow, and that
+  `.env.example` matches what the README tells someone to create.
+
+**Done when:** A stranger with just this repo and a TMDB account could get the app running on
+their own phone, and knows exactly what they're allowed to do with the code.
+
+---
+
+## Phase 9 — Duplicate Detection
 
 **Goal:** Don't let the same disc get added twice (US-3.5) — increasingly important once
 barcode scanning makes adding fast.
@@ -216,7 +243,7 @@ still possible when the user overrides.
 
 ---
 
-## Phase 9 — Local Backup (Export/Import)
+## Phase 10 — Local Backup (Export/Import)
 
 **Goal:** Data can leave the device manually, with zero cloud dependency (US-5.3) — this is
 your safety net before touching cloud sync.
@@ -239,14 +266,14 @@ your safety net before touching cloud sync.
 
 ---
 
-## Phase 10 — Optional Cloud Sync (Google Drive)
+## Phase 11 — Optional Cloud Sync (Google Drive)
 
 **Goal:** Off-device backup using an account the user already has, fully opt-in (Epic 6).
 
 **Build:**
 - Google OAuth via `expo-auth-session`, requesting the `drive.appdata` scope only.
-- "Back up now" reuses the Phase 9 export, PUTs it to the Drive `appDataFolder`.
-- "Restore" GETs the latest file from `appDataFolder`, reuses the Phase 9 import.
+- "Back up now" reuses the Phase 10 export, PUTs it to the Drive `appDataFolder`.
+- "Restore" GETs the latest file from `appDataFolder`, reuses the Phase 10 import.
 - Conflict check per ARCHITECTURE.md §4.4 (compare local vs. remote timestamps, prompt if
   remote is newer than expected).
 
@@ -264,7 +291,7 @@ disconnecting doesn't break core functionality.
 
 ---
 
-## Phase 11 — Polish
+## Phase 12 — Polish
 
 **Goal:** The quality-of-life items from Epic 7 — nice to have, deliberately last since none
 of them block core usability.
