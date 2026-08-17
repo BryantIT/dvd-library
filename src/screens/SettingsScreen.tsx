@@ -1,14 +1,64 @@
-import { StyleSheet, Text, View, Pressable } from 'react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet, Text, View, Pressable, ActivityIndicator } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { insertTestMovie, getAllMovies } from '../db/repositories/libraryRepository';
+import { exportLibrary, importLibrary } from '../services/exportImportService';
 
 export default function SettingsScreen() {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+
+  async function handleExport() {
+    setBusy('export');
+    try {
+      await exportLibrary();
+    } catch (err) {
+      Alert.alert('Export failed', err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleImport() {
+    setBusy('import');
+    try {
+      const result = await importLibrary();
+      if (result) {
+        await queryClient.invalidateQueries({ queryKey: ['movies'] });
+        Alert.alert('Import complete', `Restored ${result.moviesImported} movie(s).`);
+      }
+    } catch (err) {
+      Alert.alert('Import failed', err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Settings</Text>
 
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Library Backup</Text>
+        <Pressable style={styles.button} onPress={handleExport} disabled={busy !== null}>
+          {busy === 'export' ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Export Library</Text>
+          )}
+        </Pressable>
+        <Pressable style={styles.button} onPress={handleImport} disabled={busy !== null}>
+          {busy === 'import' ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Import Library</Text>
+          )}
+        </Pressable>
+      </View>
+
       {__DEV__ && (
-        <View style={styles.debugSection}>
-          <Text style={styles.debugLabel}>DB debug (Phase 2)</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>DB debug (Phase 2)</Text>
           <Pressable
             style={styles.button}
             onPress={async () => {
@@ -36,8 +86,15 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   title: { fontSize: 24, fontWeight: '600' },
-  debugSection: { alignItems: 'center', gap: 12, marginTop: 24 },
-  debugLabel: { fontSize: 12, color: '#888' },
-  button: { backgroundColor: '#222', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8 },
+  section: { alignItems: 'center', gap: 12, marginTop: 24 },
+  sectionLabel: { fontSize: 12, color: '#888' },
+  button: {
+    backgroundColor: '#222',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    minWidth: 180,
+    alignItems: 'center',
+  },
   buttonText: { color: '#fff', fontSize: 16 },
 });
