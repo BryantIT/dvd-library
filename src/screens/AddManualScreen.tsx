@@ -10,18 +10,20 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigation } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { searchMovies, getMovieDetails } from '../services/movieMetadataService';
 import { insertMovie } from '../db/repositories/libraryRepository';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import type { RootStackParamList } from '../navigation/types';
 
 const FORMATS = ['DVD', 'Blu-ray', '4K', 'Other'] as const;
 
 type Selected = { tmdbId: number | null; title: string };
 
-export default function AddManualScreen() {
-  const navigation = useNavigation();
-  const [query, setQuery] = useState('');
+type Props = NativeStackScreenProps<RootStackParamList, 'AddManual'>;
+
+export default function AddManualScreen({ route, navigation }: Props) {
+  const [query, setQuery] = useState(route.params?.initialQuery ?? '');
   const debouncedQuery = useDebouncedValue(query, 300);
   const [selected, setSelected] = useState<Selected | null>(null);
 
@@ -141,6 +143,8 @@ export default function AddManualScreen() {
 
   return (
     <View style={styles.container}>
+      {!!route.params?.notice && <Text style={styles.notice}>{route.params.notice}</Text>}
+
       <TextInput
         style={styles.input}
         placeholder="Search a movie title…"
@@ -203,6 +207,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   link: { color: '#2563eb', fontSize: 14 },
+  notice: {
+    color: '#92400e',
+    backgroundColor: '#fef3c7',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 12,
+    fontSize: 13,
+  },
   manualLink: { marginBottom: 12 },
   error: { color: '#c00', marginTop: 8 },
   noResults: { textAlign: 'center', marginTop: 24, color: '#666' },

@@ -10,5 +10,5 @@ export type TabParamList = {
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   MovieDetail: { movieId: string };
-  AddManual: undefined;
+  AddManual: { initialQuery?: string; notice?: string } | undefined;
 };

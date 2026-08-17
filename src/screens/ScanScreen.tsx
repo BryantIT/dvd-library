@@ -1,18 +1,28 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
-import { lookupBarcode, BarcodeLookupResult } from '../services/barcodeLookupService';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { lookupBarcode } from '../services/barcodeLookupService';
+import type { RootStackParamList } from '../navigation/types';
 
 type ScanState =
   | { status: 'scanning' }
   | { status: 'looking-up'; upc: string }
-  | { status: 'found'; upc: string; result: NonNullable<BarcodeLookupResult> }
-  | { status: 'not-found'; upc: string }
   | { status: 'error'; upc: string; message: string };
 
 export default function ScanScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>({ status: 'scanning' });
+
+  // Batch mode (US-3.6): whenever this screen regains focus — e.g. after
+  // saving/backing out of AddManual — the camera is ready for the next scan.
+  useFocusEffect(
+    useCallback(() => {
+      setScanState({ status: 'scanning' });
+    }, [])
+  );
 
   async function handleBarcodeScanned(scan: BarcodeScanningResult) {
     if (scanState.status !== 'scanning') return; // ignore while a lookup is in progress/showing result
@@ -24,7 +34,14 @@ export default function ScanScreen() {
     try {
       const result = await lookupBarcode(upc);
       console.log('[Scan] lookup result for', upc, ':', result);
-      setScanState(result ? { status: 'found', upc, result } : { status: 'not-found', upc });
+      if (result) {
+        // Feed the guessed title into the same TMDB search + confirm flow as manual add.
+        navigation.navigate('AddManual', { initialQuery: result.title });
+      } else {
+        navigation.navigate('AddManual', {
+          notice: `Barcode ${upc} not found — search for it manually.`,
+        });
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.log('[Scan] lookup error for', upc, ':', message);
@@ -70,33 +87,22 @@ export default function ScanScreen() {
           </View>
         )}
 
-        {scanState.status === 'found' && (
-          <View style={styles.resultCard}>
-            <Text style={styles.upcText}>UPC: {scanState.upc}</Text>
-            <Text style={styles.resultTitle}>{scanState.result.title}</Text>
-            {!!scanState.result.brand && <Text style={styles.resultSubtitle}>{scanState.result.brand}</Text>}
-            <Pressable style={styles.button} onPress={() => setScanState({ status: 'scanning' })}>
-              <Text style={styles.buttonText}>Scan Next</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {scanState.status === 'not-found' && (
-          <View style={styles.resultCard}>
-            <Text style={styles.upcText}>UPC: {scanState.upc}</Text>
-            <Text style={styles.resultTitle}>No match found</Text>
-            <Pressable style={styles.button} onPress={() => setScanState({ status: 'scanning' })}>
-              <Text style={styles.buttonText}>Scan Next</Text>
-            </Pressable>
-          </View>
-        )}
-
         {scanState.status === 'error' && (
           <View style={styles.resultCard}>
             <Text style={styles.upcText}>UPC: {scanState.upc}</Text>
             <Text style={styles.errorText}>Lookup failed: {scanState.message}</Text>
             <Pressable style={styles.button} onPress={() => setScanState({ status: 'scanning' })}>
               <Text style={styles.buttonText}>Scan Next</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.button, styles.secondaryButton]}
+              onPress={() =>
+                navigation.navigate('AddManual', {
+                  notice: `Couldn't look up UPC ${scanState.upc} — search for it manually.`,
+                })
+              }
+            >
+              <Text style={styles.buttonText}>Add Manually</Text>
             </Pressable>
           </View>
         )}
@@ -110,6 +116,7 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   permissionText: { textAlign: 'center' },
   button: { backgroundColor: '#222', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8, marginTop: 12 },
+  secondaryButton: { backgroundColor: '#444' },
   buttonText: { color: '#fff', fontSize: 16, textAlign: 'center' },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20 },
   overlayHint: {
@@ -121,7 +128,5 @@ const styles = StyleSheet.create({
   },
   resultCard: { backgroundColor: '#fff', borderRadius: 12, padding: 16 },
   upcText: { color: '#666', fontSize: 13 },
-  resultTitle: { fontSize: 18, fontWeight: '700', marginTop: 4 },
-  resultSubtitle: { color: '#666', marginTop: 2 },
   errorText: { color: '#c00', marginTop: 4 },
 });
