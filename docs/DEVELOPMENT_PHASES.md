@@ -266,7 +266,11 @@ your safety net before touching cloud sync.
 
 ---
 
-## Phase 11 — Optional Cloud Sync (Google Drive)
+## Phase 11 — Optional Cloud Sync (Google Drive) — *deferred stretch goal*
+
+**Status:** Deferred. Local export/import (Phase 10) already covers off-device backup, so this
+is on hold indefinitely and Phase 12 (Polish) proceeds without it. Revisit only if the OAuth
+setup and Drive API work sound worth it later.
 
 **Goal:** Off-device backup using an account the user already has, fully opt-in (Epic 6).
 
